@@ -27,7 +27,7 @@ uint8_t myMacAddress[6];
 
 // === タイマー関連 ===
 constexpr float SENSOR_INTERVAL_SEC = 10.0f;
-constexpr float INTEREST_INTERVAL_SEC = 10.0f;
+constexpr float INTEREST_INTERVAL_SEC = 30.0f;
 constexpr float AUTO_INTEREST_DELAY_SEC = 40.0f;
 constexpr bool AUTO_SENSOR_ENABLED = false; // 起動後の自動センサデータ読み取りを有効にするかどうか
 constexpr bool AUTO_INTEREST_ENABLED = false; // 起動後の自動INTEREST送信を有効にするかどうか
@@ -273,6 +273,11 @@ void periodicSendInterest() {
 
 void startInterestTicker() {
   interestTicker.detach();
+  if (interestTargetMac == nullptr) {
+    LOG_WARN("Cannot start periodic INTEREST: target MAC is not configured");
+    interestSendRequested = false;
+    return;
+  }
   interestTicker.attach(INTEREST_INTERVAL_SEC, onInterestTicker);
   interestSendRequested = false;
 }
@@ -331,13 +336,13 @@ void setup() {
 
   if (AUTO_SENSOR_ENABLED) {
     sensorTicker.attach(SENSOR_INTERVAL_SEC, onSensorTicker);
-    sensorReadRequested = true; // 起動直後にも1回実行
   } else {
     LOG_DEBUG("[AUTO] Auto sensor read disabled");
   }
 
+  sensorReadRequested = true; // 起動時に1回だけ実行
+
   if (AUTO_INTEREST_ENABLED) {
-    LOG_WARN("[AUTO] AUTO_INTEREST_ENABLED is ignored: target MAC is required");
     autoInterestTicker.once(AUTO_INTEREST_DELAY_SEC, onAutoInterestTicker);
   } else {
     LOG_DEBUG("[AUTO] Auto INTEREST start disabled");
